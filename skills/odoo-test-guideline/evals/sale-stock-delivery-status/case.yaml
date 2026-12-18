@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: sale-stock-delivery-status
+expected_outcome: |
+  A new Python method in the sale_stock test class that already tests the delivery status, next to its siblings, with goods plus a service.

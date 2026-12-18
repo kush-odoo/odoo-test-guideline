@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: pos-loyalty-coupon-tour
+expected_outcome: |
+  Not a tour: HOOT, in the existing coupon code scenario file, after checking whether a test there already covers it.

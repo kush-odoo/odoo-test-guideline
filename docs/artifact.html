@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odoo test guideline</title>
+<meta name="claude:search" content="A one-page datasheet for a generic rule set that decides, for any Odoo module, whether a fix needs a test, which existing test to extend, and whether to use Python, HOOT or a tour. It also shows counts from a read of the whole Odoo test suite, a decision flow, a level chart, rules for removing tests safely, and a small before-and-after evaluation. Similar to an engineering guideline or test strategy sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#111,#e9ecf5);--mute:light-dark(#4a4f60,#a4abc0);--pale:light-dark(#eef2ff,#141a30);--line:light-dark(#d3daf2,#26304f);--co:#1240e0;--co2:light-dark(#1240e0,#7f9bff);--red:light-dark(#c8102e,#ff7a8a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(22px,3vw,28px);margin-bottom:14px}h3{font-size:17px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:70ch}
+.band{padding-block:clamp(24px,4vw,52px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+header{background:#1240e0;color:#fff}
+header p{color:#dfe6ff;font-size:17px;margin-top:14px}
+.scroll{overflow-x:auto;display:flex;gap:18px;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);font-size:15px;white-space:nowrap}
+.scroll a{color:var(--co2);flex:none}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:22px}
+.step{background:var(--pale);border:1px solid var(--line);padding:14px;position:relative}
+.step b{display:block;font-family:"Space Grotesk",sans-serif;font-size:18px;margin-bottom:4px}
+.step span{font-size:15px;color:var(--mute)}
+.step.end{background:var(--co);border-color:var(--co);color:#fff}.step.end span{color:#dfe6ff}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin-top:26px}
+.fig{padding:14px 12px 14px 0}
+.fig b{display:block;font-family:"Space Grotesk",sans-serif;font-size:30px;line-height:1.1}
+.fig span{font-size:14px;color:var(--mute)}
+.fig.hot b{color:var(--red)}
+.note{font-size:14px;color:var(--mute)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:22px}
+.box{border:1px solid var(--line);padding:16px}
+.box.pale{background:var(--pale)}
+ul{margin:0;padding-left:20px}li{margin-bottom:6px}
+.bars{display:grid;gap:10px;margin:8px 0 6px}
+.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:15px}
+.bar i{display:block;height:22px;background:var(--co)}
+.bar i.r{background:var(--red)}.bar i.g{background:var(--mute)}
+.bar em{font-style:normal;font-weight:600;text-align:right}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+code{font-size:14px;background:var(--pale);padding:1px 4px;overflow-wrap:anywhere}
+.ev{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr);gap:6px 12px;align-items:center;font-size:15px}
+.ev .pair{display:grid;gap:3px}
+.ev .pair div{display:flex;align-items:center;gap:8px}
+.ev .pair i{display:block;height:12px;background:var(--co)}
+.ev .pair i.b{background:var(--mute)}
+.ev small{font-size:13px;color:var(--mute);white-space:nowrap}
+footer{background:var(--pale);font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}.bar{grid-template-columns:minmax(0,8em) minmax(0,1fr) 3.5em}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="in">
+<h1>Odoo test guideline</h1>
+<p>Before writing a test, name the bug it catches. Then extend the test that already owns the fixture, at the cheapest level that can fail. Skip only for the stated exceptions. Remove a test only when you can name the test that still covers it.</p>
+</div></header>
+<nav class="scroll" aria-label="Sections"><a href="#flow">Decision order</a><a href="#suite">The suite today</a><a href="#skip">Test or skip</a><a href="#level">Level</a><a href="#prune">Removing tests</a><a href="#eval">Evaluation</a><a href="#limits">What was checked</a></nav>
+
+<section class="band" id="flow"><div class="in">
+<h2>One decision order for every module</h2>
+<p>The skill <code>odoo-test-guideline</code> runs these checks in order. It does not set a quota. Writing and running the test is left to <code>odoo-senior-dev</code> and <code>odoo-qa</code>.</p>
+<div class="flow" id="steps"></div>
+<div class="figs" id="figs"></div>
+<p class="note">Static counts on origin/master of community and enterprise, 16 December 2026. Nothing was run or timed.</p>
+</div></section>
+
+<section class="band" id="suite" style="background:var(--pale)"><div class="in">
+<h2>Time sits in setup and repeated runs, not in duplicates</h2>
+<div class="two">
+<div>
+<p>Exact duplicates are rare: 69 groups with identical bodies among 35,163 Python tests. The big gains in commit messages came from building fixtures once. <code>c96ace390877</code> reuses companies across 1,126 tests and reports 30m35s down to 25m24s, 17% faster.</p>
+<p>Three leaks follow from the counts. 3,626 of 7,712 methods in <code>HttpCase</code> classes never use a browser or HTTP. Untagged HOOT tests run in both the desktop and the mobile run. Each <code>start_tour</code> call starts its own browser.</p>
+</div>
+<div>
+<h3>Where test-only fixes go (12 months, 1,525 commits)</h3>
+<div class="bars" id="fixbars"></div>
+<p class="note">Top cause in a 48-commit sample: races and timing in tours and HOOT (13 of 48).</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="skip"><div class="in">
+<h2>A test is the default; a skip is a stated exception</h2>
+<p>Odoo's own rule: a bug fix comes with a test that reproduces it when one is possible. An existing test counts only if it fails once the fix is undone. 45% of source fixes over 24 months carry a test, 59% of Python-only fixes, 3% of SCSS-only ones.</p>
+<div class="two">
+<div class="box pale"><h3>Fine to skip, in one line</h3><ul id="okskip"></ul></div>
+<div class="box"><h3>Never skip, whatever the size</h3><ul id="noskip"></ul></div>
+</div>
+<p class="note" style="margin-top:12px">Five of the 21 questionable skips in a 100-fix sample were 1 to 4 line diffs. A small diff is not a reason to skip.</p>
+</div></section>
+
+<section class="band" id="level" style="background:var(--pale)"><div class="in">
+<h2>The level follows what can make the test fail</h2>
+<div class="scroll" style="padding:0;border:0;display:block"><table class="stack">
+<thead><tr><th>What can make it fail</th><th>Level</th><th>Note</th></tr></thead>
+<tbody id="levels"></tbody></table></div>
+<h3 style="margin-top:24px">What 70 sampled tours really needed</h3>
+<div class="bars" id="tourbars"></div>
+<p class="note">One reader's judgement, margin about ±11 points. "Python checks the DB after the tour" was right only 6 times in 29, so it is not a reason to keep a tour.</p>
+</div></section>
+
+<section class="band" id="prune"><div class="in">
+<h2>Remove a test only with a named survivor</h2>
+<div class="two">
+<div>
+<p>Two tests are redundant only if three things hold: they set up and act the same way, one asserts a subset of the other, and no code branch is reached by only one of them. Before removing, break the protected line and watch the surviving test fail.</p>
+<p>Real duplicates found: stock <code>test_71</code> and <code>test_73</code> in <code>test_stock_flow.py</code> (the "all at once" test never sets that move type), <code>kanban_compiler</code> and <code>card_compiler</code> HOOT files, four identical pivot tests.</p>
+</div>
+<div class="box pale"><h3>Looks redundant, is not</h3><ul id="notdup"></ul></div>
+</div>
+</div></section>
+
+<section class="band" id="eval" style="background:var(--pale)"><div class="in">
+<h2>With the skill: 21 of 21 checks; without: 16 of 21</h2>
+<p>Five real cases, one run each with and without the skill, graded by me against fixed checks. Only the POS case really separates them. Without the skill, the answer writes a new tour for a flow that an existing HOOT test already covers.</p>
+<div class="ev" id="evrows"></div>
+<p class="note" style="margin-top:10px"><span style="color:var(--co2)">■</span> with the skill &nbsp; <span style="color:var(--mute)">■</span> without. One run per side, so no spread; the grading is not blind. The skill costs about 2,000 to 5,000 more tokens per answer.</p>
+</div></section>
+
+<section class="band" id="limits"><div class="in">
+<h2>What was checked, and what was not</h2>
+<div class="two">
+<div><h3>Checked in the source</h3><ul id="chk"></ul></div>
+<div><h3>Not checked</h3><ul id="nochk"></ul></div>
+</div>
+</div></section>
+
+<footer class="band"><div class="in">
+<p>Source: <a href="https://github.com/kush-odoo/odoo-test-guideline">github.com/kush-odoo/odoo-test-guideline</a>, folder <code>skills/odoo-test-guideline</code>: SKILL.md, <code>scripts/find_test_home.py</code>, references on removing tests, evidence and the services scope, and the five eval cases. It works next to Odoo's official skills (<code>odoo-guidelines</code>, <code>odoo-web-guidelines</code>) and <code>odoo-senior-dev</code> from <a href="https://github.com/kush-odoo/odoo-skills">kush-odoo/odoo-skills</a>.</p>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const steps=[
+ ["Name the bug","\"This test fails if …\". If removing the module's own code would not fail it, it tests the framework."],
+ ["Test or skip","A test by default. Skip only labels, styling, show-hide view tweaks, tooling, dead code, races you cannot reproduce."],
+ ["Find the home","find_test_home.py ranks existing tests. Prefer the class whose setUpClass already builds your state."],
+ ["Extend or add","Same fixture and scenario: an assertion or a subTest row. A different setup: a new method beside it."],
+ ["Pick the level","Python for server rules, HOOT for client behaviour, a tour only when real server and browser must meet."],
+ ["Prove it","The new test fails with the fix reverted. A removal names the test that still covers it.",1]];
+$("steps").innerHTML=steps.map(([b,s,e])=>`<div class="step${e?" end":""}"><b>${b}</b><span>${s}</span></div>`).join("");
+const figs=[["38,204","Python test methods"],["23,444","HOOT tests"],["1,798","tours"],["54.6%","HOOT tests untagged, so run twice",1],["45%","source fixes that carry a test"]];
+$("figs").innerHTML=figs.map(([b,s,h])=>`<div class="fig${h?" hot":""}"><b>${b}</b><span>${s}</span></div>`).join("");
+const bars=(id,rows)=>{$(id).innerHTML=rows.map(([l,v,c])=>`<div class="bar"><span>${l}</span><i class="${c||""}" style="width:${v}%"></i><em>${v}%</em></div>`).join("")};
+bars("fixbars",[["Python tests",54],["Tours",23,"r"],["HOOT",22,"g"]]);
+bars("tourbars",[["Real browser + server",58.6],["Could be HOOT",17.1,"r"],["Could be Python",17.1,"r"],["Smoke or onboarding",7.1,"g"]]);
+const li=(id,a)=>{$(id).innerHTML=a.map(x=>`<li>${x}</li>`).join("")};
+li("okskip",["Text, label, icon, SCSS, field order","A view attribute that only shows, hides or reorders, unless hiding protects data","Config data, developer tooling, dead-code cleanup","A race you cannot reproduce deterministically","A refactor that keeps behaviour","An existing test already fails without the fix: name it"]);
+li("noskip",["Access: groups, record rules, companies, portal, sudo","Money and quantities","Dates across time zones, DST or periods","Silent data loss","Shared code used by many modules","Something already fixed before: check git log -L on the function"]);
+li("notdup",["Stock valuation :1743 and :1762: one sets real-time valuation","Account write-off positive and negative delta: 12.01 against 11.99, the rounding direction","mrp test_bom_1 and test_bom_2: header product against component (fix the second, it uses the wrong template)","Mail composer tests in both modes: the advanced composer takes another code path","Gantt mobile and desktop: 10 against 32 columns"]);
+const lv=[["A compute, constraint, onchange, access rule, report value","Python TransactionCase","Registry and class data built once; a savepoint per method"],["A form flow with onchanges","Python Form","Still no browser"],["A controller or JSON route","HttpCase with url_open","Real HTTP, no browser"],["Rendering, a widget, client state","HOOT","Mock server; cheapest: pure function, then a small component, then a view"],["Real persistence, page navigation, assets, iframes, translations together","Tour","Split the bug into a server half and a client half first"],["Mobile-only branch (isSmall, touch)","HOOT desktop + mobile","Otherwise tag desktop; untagged runs twice (18.0+)"]];
+$("levels").innerHTML=lv.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("");
+const ev=[["mail: extend the right test",3,3,3],["sale_stock: place and level",5,5,4],["pos_loyalty: tour or HOOT",4,4,0],["three small fixes: skip or test",4,4,4],["redundant pairs",5,5,5]];
+$("evrows").innerHTML=ev.map(([n,t,w,o])=>`<span>${n}</span><div class="pair"><div><i style="width:${w/t*80}%"></i><small>${w}/${t}</small></div><div><i class="b" style="width:${Math.max(o/t*80,0.5)}%"></i><small>${o}/${t}</small></div></div>`).join("");
+li("chk",["Version facts in git: no HOOT on 17.0; SingleTransactionCase up to 19.0; default tag at_install up to 19.0, post_install on master; ORM test module per branch","The finder and its audit mode on stock, helpdesk, planning, point_of_sale, web, crm: it found the known duplicates","Each eval answer against the code at the case's commit","The real fixes behind the cases (ac4a9aff656f, 2ec02a756344)"]);
+li("nochk",["No test was run or timed; every second figure is quoted from a commit message","Tour and fix-sample shares are one reader's judgement","The 54.6% untagged HOOT figure comes from the preset code, not from a CI log"]);
+}
+</script>
+</body>
+</html>
