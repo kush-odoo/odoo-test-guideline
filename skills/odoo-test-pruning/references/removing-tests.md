@@ -18,7 +18,7 @@ saves little and loses the most protection.
    mobile re-runs of a class whose code does not care about the screen.
    **17.0:** a subclass also re-runs every inherited test. **18.0+:** only with
    `allow_inherited_tests_method = True`, which is then a deliberate choice: read why.
-4. **Tours** that Python or HOOT can replace (§4).
+4. **Tours** that Python or HOOT can replace (`odoo-test-guideline`, Level).
 5. **Duplicates and near-duplicates.**
 
 Take durations from a runbot log or a timed run on a throwaway database. The number of tests

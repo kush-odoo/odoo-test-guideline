@@ -21,8 +21,6 @@ December 2026. Nothing was run or timed for it: speed figures are quoted from co
 | Exact duplicates are rare | 69 groups of identical bodies in Python, of which roughly 41 are legitimate | counted, split not verified |
 | Removals with a named covering test hold | no revert cites any of 15 removal or speed-up commits checked; several are only days old | counted |
 
-Official rule on fixes: `skills/odoo-git/SKILL.md` in the odoo repository (master): "A bug fix
-comes with a test that reproduces it when one is possible", seen failing without the fix, and
-an existing test counts only if it fails once the fix is undone.
-
-Summary page: `docs/artifact.html` in this repository.
+Official rule on fixes, from Odoo's own git guidelines (master): "A bug fix comes with a test
+that reproduces it when one is possible", seen failing without the fix, and an existing test
+counts only if it fails once the fix is undone.
