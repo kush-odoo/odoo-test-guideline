@@ -90,7 +90,7 @@ footer a{color:#fff}footer code{background:#ffffff1a;color:#fff}
 <div>
 <h1>Odoo test guideline</h1>
 <p>Before writing a test, name the bug it catches. Extend the test that already owns the fixture, at the cheapest level that can fail. Skip only for the stated exceptions, and remove a test only when you can name the test that still covers it.</p>
-<p>The skill <code>odoo-test-guideline</code> walks this ladder for any module. Writing and running the test stays with <code>odoo-senior-dev</code> and your test workflow.</p>
+<p>Two paired skills, standalone: <code>odoo-test-guideline</code> walks this ladder for a new test in any module; <code>odoo-test-pruning</code> merges, moves down or removes existing ones. They point only at each other, so other skills can lean on them.</p>
 </div>
 <ol class="lad" id="steps"></ol>
 </div></header>
@@ -141,6 +141,7 @@ footer a{color:#fff}footer code{background:#ffffff1a;color:#fff}
 <section class="band" id="prune"><div class="in two">
 <div>
 <h2>Remove a test only with a named survivor</h2>
+<p>This half is the <code>odoo-test-pruning</code> skill, with <code>find_test_home.py --audit</code> for the leads.</p>
 <p>Two tests are redundant only if they set up and act the same way, one asserts a subset of the other, and no code branch is reached by only one of them. Before removing, break the protected line and watch the surviving test fail.</p>
 <p>Real duplicates found: stock <code>test_71</code> and <code>test_73</code> in <code>test_stock_flow.py</code> (the "all at once" test never sets that move type), the <code>kanban_compiler</code> and <code>card_compiler</code> HOOT files, four identical pivot tests.</p>
 </div>
@@ -151,7 +152,11 @@ footer a{color:#fff}footer code{background:#ffffff1a;color:#fff}
 <h2>With the skill, every check passed</h2>
 <div class="score"><div class="w"><b>21/21</b><span>with the skill</span></div><div class="o"><b>16/21</b><span>without it</span></div></div>
 <div class="cases" id="evrows"></div>
-<p class="note" style="margin-top:14px">Five real cases, one run each side, graded by the author against fixed checks, so no spread and not blind. Only the POS case really separates them: without the skill the answer writes a new tour for a flow an existing HOOT test already covers. The skill costs about 2,000 to 5,000 more tokens per answer.</p>
+<p class="note" style="margin-top:14px">Five real cases, one run each side, graded by the author against fixed checks, so no spread and not blind. Only the POS case really separates them: without the skill the answer writes a new tour for a flow an existing HOOT test already covers.</p>
+<div class="two" style="margin-top:28px">
+<div><h3>Shorter skill, same score</h3><p>Cut from 1,668 to 1,321 words and the pruning half split out: still 21/21, on average 46.3k tokens and 23s per answer against 48.6k and 29s for the long version. Fewer tokens in three of five cases.</p></div>
+<div><h3>Lookups on a cheap model</h3><p>POS case with the search handed to Haiku at low effort: a wide brief cost 112k Haiku tokens; asking for locations only cost 48k Haiku plus 45k Sonnet, against 50k for one Sonnet run, still 4/4. So the skills hand off only wide searches across many files, and ask for locations, not contents.</p></div>
+</div>
 </div></section>
 
 <section class="band" id="limits"><div class="in two">
@@ -160,7 +165,7 @@ footer a{color:#fff}footer code{background:#ffffff1a;color:#fff}
 </div></section>
 
 <footer class="band"><div class="in">
-<p>Source: <a href="https://github.com/kush-odoo/odoo-test-guideline">github.com/kush-odoo/odoo-test-guideline</a>, folder <code>skills/odoo-test-guideline</code>: SKILL.md, <code>scripts/find_test_home.py</code>, references on removing tests, evidence and the services scope, and the five eval cases. It works next to Odoo's official skills (<code>odoo-guidelines</code>, <code>odoo-web-guidelines</code>) and <code>odoo-senior-dev</code> from <a href="https://github.com/kush-odoo/odoo-skills">kush-odoo/odoo-skills</a>.</p>
+<p>Source: <a href="https://github.com/kush-odoo/odoo-test-guideline">github.com/kush-odoo/odoo-test-guideline</a>, folders <code>skills/odoo-test-guideline</code> (SKILL.md, evidence, four eval cases) and <code>skills/odoo-test-pruning</code> (SKILL.md, <code>scripts/find_test_home.py</code>, references on removing tests and the services scope, one eval case). The two depend on nothing else.</p>
 </div></footer>
 
 <script>
@@ -169,7 +174,7 @@ const $=id=>document.getElementById(id);
 const steps=[
  ["Name the bug","\u201cThis test fails if \u2026\u201d. If removing the module's own code would not fail it, it tests the framework."],
  ["Test or skip","A test by default; skip only the stated exceptions."],
- ["Find the home","find_test_home.py ranks existing tests; prefer the class whose setUpClass already builds your state."],
+ ["Check what exists","An existing test counts only if it fails with the fix undone. Prefer the class whose setUpClass already builds your state."],
  ["Extend or add","Same fixture and scenario: an assertion or a subTest row. Different setup: a new method beside it."],
  ["Pick the level","Python for server rules, HOOT for client behaviour, a tour only when real server and browser must meet."],
  ["Prove it","The new test fails with the fix reverted; a removal names the test that still covers it.",1]];
