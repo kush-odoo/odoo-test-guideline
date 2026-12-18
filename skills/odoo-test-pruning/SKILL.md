@@ -29,9 +29,8 @@ Removing a test is safe only when another test still fails for the same bug.
    number.
 
 When subagents are available and the module set is large, hand the location work
-(running the audit, listing tests and their `file:line`) to the fastest, lowest-effort
-model (in Claude Code the read-only `Explore` agent, or a `haiku` subagent). Ask for
-locations only, and read the bodies you judge yourself: whether two tests are
+(running the audit, listing tests and their `file:line`) to a fast, low-effort subagent (in Claude Code `Explore`, or a `haiku` subagent).
+Ask for locations only, and read the bodies you judge yourself: whether two tests are
 redundant, and the removal proof, stay with the current model. For one module or a
 few named tests, search yourself.
 

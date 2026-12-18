@@ -12,7 +12,7 @@ description: >-
 Run this on any new or edited test diff before committing or calling a task done:
 
 ```bash
-python3 -I ~/.claude/skills/odoo-test-check/scripts/check_changed_tests.py --repo <repo>
+python3 -I <skill>/scripts/check_changed_tests.py --repo <repo>
 ```
 
 Pass `--base origin/<branch>` to check all commits on a branch, or `--files <path ...>` to check specific files directly.

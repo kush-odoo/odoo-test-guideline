@@ -66,7 +66,7 @@ Ask what can make the test fail.
 
 ## Lookups go to a cheap model
 
-Hand a search to a `TIER_FAST` read-only subagent only when subagents are available, you do
+Hand a search to a fast, low-effort read-only subagent (in Claude Code `Explore`, or a `haiku` subagent) only when subagents are available, you do
 not know where the tests live, and the search spans several modules or many files.
 Ask only for locations: "list file:line and test name of every test that calls
 `_compute_delivery_status`, in odoo and enterprise". Not what each test asserts:
