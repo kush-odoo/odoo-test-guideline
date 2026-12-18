@@ -21,6 +21,7 @@ HOOT_NAME_RX = re.compile(r"""\(\s*(["'`])(.+?)\1\s*,""", re.S)
 DEVICE_RX = re.compile(r"""["'`](desktop|mobile|headless)["'`]""")
 DESCRIBE_TAGS_RX = re.compile(r"^[ \t]*describe\.tags\(([^)]*)\)", re.M)
 DESCRIBE_CURRENT_RX = re.compile(r"describe\.current\.tags\(([^)]*)\)")
+DESCRIBE_CALL_RX = re.compile(r"^[ \t]*describe\s*\(", re.M)
 ASSERT_RX = re.compile(
     r"assert|fail\(|start_\w*tour|browser_js|self\._?(?:check|test|verify|run|validate)|with self\."
 )
@@ -62,6 +63,10 @@ def changed_files(repo, base):
     return out
 
 
+def is_master(branch):
+    return branch == "master" or branch.startswith("master-")
+
+
 def check_python(path, source, branch):
     findings = []
     try:
@@ -78,9 +83,10 @@ def check_python(path, source, branch):
             findings.append(
                 f"{path}:{node.lineno} {node.name}: inherits HttpCase without url_open/make_jsonrpc_request/tour"
             )
-        if branch == "master" and any("at_install" in ast.unparse(d) for d in node.decorator_list):
+        if is_master(branch) and any("at_install" in ast.unparse(d) for d in node.decorator_list):
             findings.append(
-                f"{path}:{node.lineno} {node.name}: explicit at_install on master (master defaults to post_install)"
+                f"{path}:{node.lineno} {node.name}: note: explicit at_install on master (default is post_install);"
+                " keep it only if the test needs install-time state"
             )
 
         for item in node.body:
@@ -102,40 +108,51 @@ def check_python(path, source, branch):
     return findings
 
 
-def _active_describe_tag_spans(source):
-    """Find (start, end) character spans covered by top-level `describe.tags(...)`."""
+def _close(source, open_idx):
+    """Index of the brace closing the one at open_idx (strings are not parsed)."""
+    depth = 0
+    for idx in range(open_idx, len(source)):
+        if source[idx] == "{":
+            depth += 1
+        elif source[idx] == "}":
+            depth -= 1
+            if not depth:
+                return idx
+    return len(source)
+
+
+def device_tagged_spans(source):
+    """Spans of source whose HOOT tests get a device tag from a suite.
+
+    `describe.current.tags(...)` tags the suite it is written in (the file at top
+    level); `describe.tags(...);` tags only the next `describe(...)` block.
+    """
     spans = []
-    # `describe.tags("desktop");` applies to subsequent sibling `describe(...)` or `test(...)` in same block
-    # or `describe.tags("desktop")("title", () => { ... })`
-    for m in DESCRIBE_TAGS_RX.finditer(source):
-        if DEVICE_RX.search(m.group(1)):
-            # Covers from this statement to end of its enclosing block (or EOF if top-level)
-            depth = 0
-            for ch in source[: m.start()]:
-                if ch == "{":
-                    depth += 1
-                elif ch == "}":
-                    depth = max(0, depth - 1)
-            end = len(source)
-            if depth > 0:
-                cur = depth
-                for idx in range(m.end(), len(source)):
-                    if source[idx] == "{":
-                        cur += 1
-                    elif source[idx] == "}":
-                        cur -= 1
-                        if cur < depth:
-                            end = idx
-                            break
-            spans.append((m.start(), end))
+    for match in DESCRIBE_CURRENT_RX.finditer(source):
+        if not DEVICE_RX.search(match.group(1)):
+            continue
+        depth, start = 0, None
+        for idx in range(match.start() - 1, -1, -1):
+            if source[idx] == "}":
+                depth += 1
+            elif source[idx] == "{":
+                if not depth:
+                    start = idx
+                    break
+                depth -= 1
+        spans.append((0, len(source)) if start is None else (start, _close(source, start)))
+    for match in DESCRIBE_TAGS_RX.finditer(source):
+        if not DEVICE_RX.search(match.group(1)):
+            continue
+        block = DESCRIBE_CALL_RX.search(source, match.end())
+        brace = source.find("{", block.end()) if block else -1
+        if brace >= 0:
+            spans.append((block.start(), _close(source, brace)))
     return spans
 
 
 def check_hoot(path, source):
-    file_tags = DESCRIBE_CURRENT_RX.search(source)
-    if file_tags and DEVICE_RX.search(file_tags.group(1)):
-        return []
-    desc_spans = _active_describe_tag_spans(source)
+    desc_spans = device_tagged_spans(source)
     starts = [m.start() for m in HOOT_START_RX.finditer(source)]
     pending = ""
     bare = []
@@ -171,7 +188,13 @@ def main():
     repo_path = pathlib.Path(args.repo).expanduser().resolve()
     branch = git(str(repo_path), "branch", "--show-current").stdout.strip()
 
-    targets = [("M", f) for f in args.files] if args.files else changed_files(str(repo_path), args.base)
+    if args.files:
+        targets = [
+            ("M" if not git(str(repo_path), "ls-files", "--error-unmatch", "--", f).returncode else "A", f)
+            for f in args.files
+        ]
+    else:
+        targets = changed_files(str(repo_path), args.base)
     if not targets:
         print("No changed test files to check.")
         return

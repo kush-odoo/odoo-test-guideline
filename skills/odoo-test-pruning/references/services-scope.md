@@ -32,7 +32,7 @@ Planning, field service, helpdesk, timesheets and project enterprise, read on en
 | Publish/send/reassign emails, non-HR manager flows | `planning/tests/test_publication.py::TestPlanningPublishing` | 16 tests, 11 are "without_hr_rights", MailCase |
 | WhatsApp medium | `whatsapp_planning/tests/test_whatsapp_planning.py::TestWhatsappPlanning` | only class |
 | Shift switching / self-assign (backend rule) | `test_planning.py::TestPlanning.test_shift_switching` :414 / `test_shift_switching_multiple_employees` :471 | Python already asserts requests, reassign, mails |
-| Shift switching UI wording/alert | `planning/static/tests/planning_form.test.js` (HOOT, tag `desktop`) for form reactivity; `test_planning.py::TestPlanning.test_shift_switching_multiple_employees` for `request_to_switch_msg` compute; not a tour | alert renders Python-computed `request_to_switch_msg` in XML `<div role="alert">` |
+| Shift switching UI wording/alert | `planning/static/tests/planning_form.test.js` (HOOT; the file is untagged today, so tag the new test `desktop`) for form reactivity; `test_planning.py::TestPlanning.test_shift_switching_multiple_employees` for `request_to_switch_msg` compute; not a tour | alert renders Python-computed `request_to_switch_msg` in XML `<div role="alert">` |
 | Copy previous period / duplication | `planning/tests/test_period_duplication.py::TestPeriodDuplication` (16 tests) | |
 | Access rights / record rules | `planning/tests/test_user_access.py::TestUserAccess` (note: one HttpCase class, 27 tests) | owns 7 users + recurring slots |
 | Gantt progress bar | `test_planning.py::TestPlanning` (5 tests :1232, :1250, :1766, :2478, :2598), HR variants `test_hr.py::TestPlanningHr.test_gantt_progress_bars` :288; no single home today | |
