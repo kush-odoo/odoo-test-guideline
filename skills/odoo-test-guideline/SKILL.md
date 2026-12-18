@@ -48,11 +48,13 @@ Ask what can make the test fail.
 ## Facts that are easy to get wrong
 
 - **18.0+:** an untagged HOOT test runs in both the desktop and the mobile suite. Tag
-  it `desktop` (or `mobile`); leave it untagged only when the code branches on
+  it `desktop` (or `mobile`; `headless` for a test with no UI, which the mobile
+  run skips); leave it untagged only when the code branches on
   `isSmall` or touch and both sides matter. **17.0:** no HOOT, client tests are QUnit.
 - **(≤19.0)** the default tag is `at_install`; **master** it is `post_install`.
 - `subTest` does not roll back: rows that write must not depend on each other.
-- `BaseCommon` disables mail tracking and notifications; mail behaviour belongs in
+- `BaseCommon` creates records without the creation log or follower subscription,
+  and **(≤19.0)** with tracking disabled; chatter and tracking behaviour belong in
   `test_mail` or a mail test class.
 - ORM tests: **master** `test_base/tests/test_orm`, **19.0** `test_orm`, **(≤18.0)**
   `test_new_api`.
@@ -64,8 +66,7 @@ Ask what can make the test fail.
 
 ## Lookups go to a cheap model
 
-Hand a search to the fastest, lowest-effort model (in Claude Code the read-only
-`Explore` agent, or a `haiku` subagent) only when subagents are available, you do
+Hand a search to a `TIER_FAST` read-only subagent only when subagents are available, you do
 not know where the tests live, and the search spans several modules or many files.
 Ask only for locations: "list file:line and test name of every test that calls
 `_compute_delivery_status`, in odoo and enterprise". Not what each test asserts:

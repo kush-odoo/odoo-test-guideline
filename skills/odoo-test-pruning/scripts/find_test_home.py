@@ -148,7 +148,7 @@ def hoot_tests(source):
     """Yield (name, line, text, devices); text runs to the next test."""
     starts = [match.start() for match in HOOT_START_RX.finditer(source)]
     pending = ""  # `test.tags("desktop");` written on the line above the test it applies to
-    for start, end in zip(starts, [*starts[1:], len(source)], strict=True):
+    for start, end in zip(starts, [*starts[1:], len(source)]):
         text = source[start:end]
         name = HOOT_NAME_RX.search(text)
         head = text[:name.start()] if name else text

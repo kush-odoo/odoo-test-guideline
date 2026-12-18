@@ -83,7 +83,7 @@ def check_python(path, source, branch):
             findings.append(
                 f"{path}:{node.lineno} {node.name}: inherits HttpCase without url_open/make_jsonrpc_request/tour"
             )
-        if is_master(branch) and any("at_install" in ast.unparse(d) for d in node.decorator_list):
+        if is_master(branch) and any(re.search(r"[\"']at_install[\"']", ast.unparse(d)) for d in node.decorator_list):
             findings.append(
                 f"{path}:{node.lineno} {node.name}: note: explicit at_install on master (default is post_install);"
                 " keep it only if the test needs install-time state"
