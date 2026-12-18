@@ -178,6 +178,9 @@ def audit(modules, ref):
             file_tags = re.search(r"describe\.current\.tags\(([^)]*)\)", source)
             if file_tags and DEVICE_RX.search(file_tags.group(1)):
                 continue
+            desc_tags = re.search(r"^[ \t]*describe\.tags\(([^)]*)\)", source, re.M)
+            if desc_tags and DEVICE_RX.search(desc_tags.group(1)):
+                continue
             tests = list(hoot_tests(source))
             bare = [test for test in tests if not test[3]]
             if bare:
