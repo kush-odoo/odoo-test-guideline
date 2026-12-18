@@ -1,7 +1,7 @@
 # Odoo test guideline
 
-Two paired agent skills for tests in any Odoo module. They point only at each
-other and need no other skill.
+Two paired agent skills for tests in any Odoo module, plus a checker. The pair
+points only at each other; the checker stands alone. None needs another skill.
 
 - `odoo-test-guideline`, before a test is written: does this fix need a test or
   is it one of the few stated exceptions; extend an existing test or add one;
@@ -10,6 +10,10 @@ other and need no other skill.
 - `odoo-test-pruning`, for existing tests: which can be merged, moved from a tour
   to Python or HOOT, retagged or removed, each removal naming the test that
   still covers it.
+- `odoo-test-check`, before committing: a script that reads the changed test
+  files and flags untagged HOOT tests (a `describe.tags` counts for the next
+  block only), Python tests with no assertion, unconditional skips, `HttpCase`
+  classes that never open a page or route, new tours, and `at_install` on master.
 
 Both hand wide code searches to the fastest, lowest-effort model (in Claude Code
 the `Explore` agent or a `haiku` subagent) and keep the decisions on the current
@@ -41,6 +45,8 @@ about 5% fewer tokens.
 | `skills/odoo-test-pruning/references/removing-tests.md` | Cases that look redundant but are not, moving a tour down, example commits |
 | `skills/odoo-test-pruning/references/services-scope.md` | Optional: checked candidates for the services apps (planning, field service, helpdesk, timesheets, project) |
 | `skills/odoo-test-pruning/evals/` | One test case |
+| `skills/odoo-test-check/SKILL.md` | The rules the checker enforces and how to run it |
+| `skills/odoo-test-check/scripts/check_changed_tests.py` | Read-only, standard library only. Checks the changed test files of a repo (`--base origin/<branch>` for a whole branch, `--files` for given files) |
 
 ## Install
 
@@ -51,9 +57,11 @@ git clone https://github.com/kush-odoo/odoo-test-guideline.git ~/src/odoo-test-g
 mkdir -p ~/.claude/skills
 ln -s ~/src/odoo-test-guideline/skills/odoo-test-guideline ~/.claude/skills/
 ln -s ~/src/odoo-test-guideline/skills/odoo-test-pruning ~/.claude/skills/
+ln -s ~/src/odoo-test-guideline/skills/odoo-test-check ~/.claude/skills/
 ```
 
-Install both: each one hands the other half of the job to its partner.
+Install the pair together: each one hands the other half of the job to its
+partner. The checker is optional.
 
 The finder looks for checkouts in `$ODOO_SRC` and `$ODOO_ENTERPRISE`, else
 `~/Workspace/{odoo,enterprise}` or `~/src/{odoo,enterprise}`:

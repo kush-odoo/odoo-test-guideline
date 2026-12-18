@@ -90,7 +90,7 @@ footer a{color:#fff}footer code{background:#ffffff1a;color:#fff}
 <div>
 <h1>Odoo test guideline</h1>
 <p>Before writing a test, name the bug it catches. Extend the test that already owns the fixture, at the cheapest level that can fail. Skip only for the stated exceptions, and remove a test only when you can name the test that still covers it.</p>
-<p>Two paired skills, standalone: <code>odoo-test-guideline</code> walks this ladder for a new test in any module; <code>odoo-test-pruning</code> merges, moves down or removes existing ones. They point only at each other, so other skills can lean on them.</p>
+<p>Two paired skills, standalone: <code>odoo-test-guideline</code> walks this ladder for a new test in any module; <code>odoo-test-pruning</code> merges, moves down or removes existing ones. They point only at each other, so other skills can lean on them. A third, <code>odoo-test-check</code>, is a script run on changed test files before a commit: untagged HOOT tests, tests with no assertion, unconditional skips, browser-free <code>HttpCase</code> classes, new tours.</p>
 </div>
 <ol class="lad" id="steps"></ol>
 </div></header>
@@ -165,7 +165,7 @@ footer a{color:#fff}footer code{background:#ffffff1a;color:#fff}
 </div></section>
 
 <footer class="band"><div class="in">
-<p>Source: <a href="https://github.com/kush-odoo/odoo-test-guideline">github.com/kush-odoo/odoo-test-guideline</a>, folders <code>skills/odoo-test-guideline</code> (SKILL.md, evidence, four eval cases) and <code>skills/odoo-test-pruning</code> (SKILL.md, <code>scripts/find_test_home.py</code>, references on removing tests and the services scope, one eval case). The two depend on nothing else.</p>
+<p>Source: <a href="https://github.com/kush-odoo/odoo-test-guideline">github.com/kush-odoo/odoo-test-guideline</a>, folders <code>skills/odoo-test-guideline</code> (SKILL.md, evidence, four eval cases) and <code>skills/odoo-test-pruning</code> (SKILL.md, <code>scripts/find_test_home.py</code>, references on removing tests and the services scope, one eval case), and <code>skills/odoo-test-check</code> (SKILL.md, <code>scripts/check_changed_tests.py</code>). None depends on another skill.</p>
 </div></footer>
 
 <script>
