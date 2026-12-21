@@ -90,7 +90,7 @@ footer a{color:#fff}footer code{background:#ffffff1a;color:#fff}
 <div>
 <h1>Odoo test guideline</h1>
 <p>Before writing a test, name the bug it catches. Extend the test that already owns the fixture, at the cheapest level that can fail. Skip only for the stated exceptions, and remove a test only when you can name the test that still covers it.</p>
-<p>Two paired skills, standalone: <code>odoo-test-guideline</code> walks this ladder for a new test in any module; <code>odoo-test-pruning</code> merges, moves down or removes existing ones. They point only at each other, so other skills can lean on them. A third, <code>odoo-test-check</code>, is a script run on changed test files before a commit: untagged HOOT tests, tests with no assertion, unconditional skips, browser-free <code>HttpCase</code> classes, new tours.</p>
+<p>Two small skills, standalone: <code>odoo-test-guideline</code> holds the two rules, test or skip and the level. <code>odoo-test-check</code> is scripts, so its rules cost almost no context: a checker for changed test files (untagged HOOT tests, tests with no assertion, unconditional skips, browser-free <code>HttpCase</code> classes, new tours) and a finder for the closest existing test or the cleanup leads in a module.</p>
 </div>
 <ol class="lad" id="steps"></ol>
 </div></header>
@@ -141,7 +141,7 @@ footer a{color:#fff}footer code{background:#ffffff1a;color:#fff}
 <section class="band" id="prune"><div class="in two">
 <div>
 <h2>Remove a test only with a named survivor</h2>
-<p>This half is the <code>odoo-test-pruning</code> skill, with <code>find_test_home.py --audit</code> for the leads.</p>
+<p>This is <code>find_test_home.py --audit</code> in <code>odoo-test-check</code> for the leads, and one rule for the verdict.</p>
 <p>Two tests are redundant only if they set up and act the same way, one asserts a subset of the other, and no code branch is reached by only one of them. Before removing, break the protected line and watch the surviving test fail.</p>
 <p>Real duplicates found: stock <code>test_71</code> and <code>test_73</code> in <code>test_stock_flow.py</code> (the "all at once" test never sets that move type), the <code>kanban_compiler</code> and <code>card_compiler</code> HOOT files, four identical pivot tests.</p>
 </div>
@@ -154,8 +154,8 @@ footer a{color:#fff}footer code{background:#ffffff1a;color:#fff}
 <div class="cases" id="evrows"></div>
 <p class="note" style="margin-top:14px">Five real cases, one run each side, graded by the author against fixed checks, so no spread and not blind. Only the POS case really separates them: without the skill the answer writes a new tour for a flow an existing HOOT test already covers.</p>
 <div class="two" style="margin-top:28px">
-<div><h3>Shorter skill, same score</h3><p>Cut from 1,668 to 1,321 words and the pruning half split out: still 21/21, on average 46.3k tokens and 23s per answer against 48.6k and 29s for the long version. Fewer tokens in three of five cases.</p></div>
-<div><h3>Lookups on a cheap model</h3><p>POS case with the search handed to Haiku at low effort: a wide brief cost 112k Haiku tokens; asking for locations only cost 48k Haiku plus 45k Sonnet, against 50k for one Sonnet run, still 4/4. So the skills hand off only wide searches across many files, and ask for locations, not contents.</p></div>
+<div><h3>Two skills instead of three, same score</h3><p>A reviewer asked for less: the guideline is now its two rules, and the pruning skill became the scripts in <code>odoo-test-check</code>. On the POS case it scores 4/4 like the three-skill version, at 54k tokens and 24s against 59k and 35s (no skill: 0/4). On the redundant-pairs case all three, no skill included, score 5/5. One loss caught and fixed: the slim answer let a new HOOT test go untagged, so the tag line came back.</p></div>
+<div><h3>Lookups on a cheap model</h3><p>POS case with the search handed to Haiku at low effort: a wide brief cost 112k Haiku tokens; asking for locations only cost 48k Haiku plus 45k Sonnet, against 50k for one Sonnet run, still 4/4. The skills no longer prescribe how to search: the model finds tests well on its own.</p></div>
 </div>
 </div></section>
 
@@ -166,7 +166,7 @@ footer a{color:#fff}footer code{background:#ffffff1a;color:#fff}
 </div>
 <div>
 <h3>What these add</h3>
-<p>The decisions those leave open: whether a fix needs a test at all, at which level, which existing test to extend, the desktop and mobile tags, and which tests can go. Install both. Where they meet, such as the default tag (<code>post_install</code> from saas-19.1) or <code>BaseCommon</code>, these skills say nothing and leave it to the official ones.</p>
+<p>The decisions those leave open: whether a fix needs a test at all, at which level, the desktop and mobile tags, and which tests can go. Install both. Where they meet, such as the default tag (<code>post_install</code> from saas-19.1) or <code>BaseCommon</code>, these skills say nothing and leave it to the official ones.</p>
 </div>
 </div></section>
 
@@ -176,7 +176,7 @@ footer a{color:#fff}footer code{background:#ffffff1a;color:#fff}
 </div></section>
 
 <footer class="band"><div class="in">
-<p>Source: <a href="https://github.com/kush-odoo/odoo-test-guideline">github.com/kush-odoo/odoo-test-guideline</a>, folders <code>skills/odoo-test-guideline</code> (SKILL.md, evidence, four eval cases) and <code>skills/odoo-test-pruning</code> (SKILL.md, <code>scripts/find_test_home.py</code>, references on removing tests and the services scope, one eval case), and <code>skills/odoo-test-check</code> (SKILL.md, <code>scripts/check_changed_tests.py</code>). None depends on another skill.</p>
+<p>Source: <a href="https://github.com/kush-odoo/odoo-test-guideline">github.com/kush-odoo/odoo-test-guideline</a>, folders <code>skills/odoo-test-guideline</code> (SKILL.md, evidence, four eval cases) and <code>skills/odoo-test-check</code> (SKILL.md, <code>scripts/check_changed_tests.py</code>, <code>scripts/find_test_home.py</code>, one eval case). Neither depends on another skill.</p>
 </div></footer>
 
 <script>
