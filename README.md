@@ -19,6 +19,14 @@ Both hand wide code searches to the fastest, lowest-effort model (in Claude Code
 the `Explore` agent or a `haiku` subagent) and keep the decisions on the current
 model.
 
+They sit next to Odoo's own skills (`odoo/skills` on master), whose
+`odoo-guidelines` and `odoo-web-guidelines` say how to write a test well: base
+classes, default tags, silent skips, query counts, cursor time, HOOT absence
+checks and timers. These cover what those leave open: whether to test, at which
+level, which test to extend, desktop and mobile tags, and what to remove. Install
+both; where they meet (the default tag, `BaseCommon`) these defer to the official
+ones.
+
 Summary page with the numbers behind the rules:
 <https://kush-odoo.github.io/odoo-test-guideline/artifact.html>
 (source: `docs/artifact.html`).

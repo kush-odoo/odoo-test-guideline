@@ -94,7 +94,7 @@ footer a{color:#fff}footer code{background:#ffffff1a;color:#fff}
 </div>
 <ol class="lad" id="steps"></ol>
 </div></header>
-<nav aria-label="Sections"><a href="#suite">The suite today</a><a href="#skip">Test or skip</a><a href="#level">Level</a><a href="#prune">Removing tests</a><a href="#eval">Evaluation</a><a href="#limits">What was checked</a></nav>
+<nav aria-label="Sections"><a href="#suite">The suite today</a><a href="#skip">Test or skip</a><a href="#level">Level</a><a href="#prune">Removing tests</a><a href="#eval">Evaluation</a><a href="#official">Odoo's own skills</a><a href="#limits">What was checked</a></nav>
 
 <section class="band" style="padding-block:8px 20px"><div class="in">
 <div class="figs" id="figs"></div>
@@ -159,7 +159,18 @@ footer a{color:#fff}footer code{background:#ffffff1a;color:#fff}
 </div>
 </div></section>
 
-<section class="band" id="limits"><div class="in two">
+<section class="band" id="official"><div class="in two">
+<div>
+<h2>Next to Odoo's own skills</h2>
+<p>Odoo ships skills in <code>odoo/skills</code> on master. Their <code>odoo-guidelines</code> tests file says how to write a test well: base classes, default tags, silent skips, query counts, cursor time, JSON-RPC results, the cache before a restricted user, asserting only on your own records. <code>odoo-web-guidelines</code> adds the HOOT rules: pair an absence check with a positive one, freeze the time around timers.</p>
+</div>
+<div>
+<h3>What these add</h3>
+<p>The decisions those leave open: whether a fix needs a test at all, at which level, which existing test to extend, the desktop and mobile tags, and which tests can go. Install both. Where they meet, such as the default tag (<code>post_install</code> from saas-19.1) or <code>BaseCommon</code>, these skills say nothing and leave it to the official ones.</p>
+</div>
+</div></section>
+
+<section class="band pale" id="limits"><div class="in two">
 <div><h3>Checked in the source</h3><ul id="chk"></ul></div>
 <div><h3>Not checked</h3><ul id="nochk"></ul></div>
 </div></section>
