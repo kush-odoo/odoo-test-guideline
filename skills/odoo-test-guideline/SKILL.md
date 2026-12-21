@@ -47,17 +47,13 @@ Ask what can make the test fail.
 
 ## Facts that are easy to get wrong
 
-- **18.0+:** an untagged HOOT test runs in both the desktop and the mobile suite. Tag
+- **saas-17.2+:** an untagged HOOT test runs in both the desktop and the mobile suite. Tag
   it `desktop` (or `mobile`; `headless` for a test with no UI, which the mobile
   run skips); leave it untagged only when the code branches on
-  `isSmall` or touch and both sides matter. **17.0:** no HOOT, client tests are QUnit.
-- **(≤19.0)** the default tag is `at_install`; **master** it is `post_install`.
+  `isSmall` or touch and both sides matter. **(≤17.0)** no HOOT, client tests are QUnit.
 - `subTest` does not roll back: rows that write must not depend on each other.
-- `BaseCommon` creates records without the creation log or follower subscription,
-  and **(≤19.0)** with tracking disabled; chatter and tracking behaviour belong in
-  `test_mail` or a mail test class.
-- ORM tests: **master** `test_base/tests/test_orm`, **19.0** `test_orm`, **(≤18.0)**
-  `test_new_api`.
+- ORM tests: **master** `test_base/tests/test_orm`, **saas-18.4 to saas-19.4**
+  `test_orm`, **(≤saas-18.3)** `test_new_api`.
 - Access bugs are usually tested in the `test_access_rights.py` of the module that
   owns the group; mixin bugs through a concrete model that uses the mixin.
 - Setup dominates cost: reuse the class's records (a new company is the most

@@ -193,7 +193,7 @@ $("levels").innerHTML=lv.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`
 const ev=[["mail: extend the right test",3,3,3],["sale_stock: place and level",5,5,4],["pos_loyalty: tour or HOOT",4,4,0],["three small fixes: skip or test",4,4,4],["redundant pairs",5,5,5]];
 const sq=(n,t,c)=>Array.from({length:t},(_,k)=>`<s class="${k<n?c:""}"></s>`).join("");
 $("evrows").innerHTML=ev.map(([n,t,w,o])=>`<div class="case${w-o>1?" hit":""}"><span>${n}</span><div class="dots"><p>${sq(w,t,"y")}</p>with ${w}/${t}<p>${sq(o,t,"n")}</p>without ${o}/${t}</div></div>`).join("");
-li("chk",["Version facts in git: no HOOT on 17.0; SingleTransactionCase up to 19.0; default tag at_install up to 19.0, post_install on master; the ORM test module per branch","The finder and its audit mode on stock, helpdesk, planning, point_of_sale, web and crm: it found the known duplicates","Each eval answer against the code at the case's commit","The real fixes behind the cases (ac4a9aff656f, 2ec02a756344)"]);
+li("chk",["Version facts in git, per branch: HOOT from saas-17.2; SingleTransactionCase up to saas-19.2; default tag post_install from saas-19.1; test_orm from saas-18.4, test_base/tests/test_orm on master","The finder and its audit mode on stock, helpdesk, planning, point_of_sale, web and crm: it found the known duplicates","Each eval answer against the code at the case's commit","The real fixes behind the cases (ac4a9aff656f, 2ec02a756344)"]);
 li("nochk",["No test was run or timed; every time figure is quoted from a commit message","Tour and fix-sample shares are one reader's judgement","The 54.6% untagged HOOT figure comes from the preset code, not from a CI log"]);
 }
 </script>

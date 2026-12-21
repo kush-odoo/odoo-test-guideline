@@ -13,7 +13,7 @@ points only at each other; the checker stands alone. None needs another skill.
 - `odoo-test-check`, before committing: a script that reads the changed test
   files and flags untagged HOOT tests (a `describe.tags` counts for the next
   block only), Python tests with no assertion, unconditional skips, `HttpCase`
-  classes that never open a page or route, new tours, and `at_install` on master.
+  classes that never open a page or route, new tours, and `at_install` where `post_install` is the default (saas-19.1+).
 
 Both hand wide code searches to the fastest, lowest-effort model (in Claude Code
 the `Explore` agent or a `haiku` subagent) and keep the decisions on the current

@@ -63,8 +63,26 @@ def changed_files(repo, base):
     return out
 
 
-def is_master(branch):
-    return branch == "master" or branch.startswith("master-")
+def post_install_default(branch):
+    """True on master and saas-19.1+, where tests default to post_install."""
+    match = re.match(r"(?:(master)|saas-(\d+)\.(\d+)|(\d+)\.0)(?:-|$)", branch)
+    if not match:
+        return False
+    if match.group(1):
+        return True
+    if match.group(2):
+        return (int(match.group(2)), int(match.group(3))) >= (19, 1)
+    return int(match.group(4)) >= 20
+
+
+def before_hoot(branch):
+    """True on 17.0 and older and on saas-17.1, which have no HOOT."""
+    match = re.match(r"(?:saas-(\d+)\.(\d+)|(\d+)\.0)(?:-|$)", branch)
+    if not match:
+        return False
+    if match.group(1):
+        return (int(match.group(1)), int(match.group(2))) < (17, 2)
+    return int(match.group(3)) <= 17
 
 
 def check_python(path, source, branch):
@@ -83,9 +101,9 @@ def check_python(path, source, branch):
             findings.append(
                 f"{path}:{node.lineno} {node.name}: inherits HttpCase without url_open/make_jsonrpc_request/tour"
             )
-        if is_master(branch) and any(re.search(r"[\"']at_install[\"']", ast.unparse(d)) for d in node.decorator_list):
+        if post_install_default(branch) and any(re.search(r"[\"']at_install[\"']", ast.unparse(d)) for d in node.decorator_list):
             findings.append(
-                f"{path}:{node.lineno} {node.name}: note: explicit at_install on master (default is post_install);"
+                f"{path}:{node.lineno} {node.name}: note: explicit at_install where post_install is the default (master, saas-19.1+);"
                 " keep it only if the test needs install-time state"
             )
 
@@ -210,7 +228,7 @@ def main():
         src = full.read_text(errors="replace")
         if rel.endswith(".py"):
             findings.extend(check_python(rel, src, branch))
-        elif rel.endswith(".test.js") and "17.0" not in branch:
+        elif rel.endswith(".test.js") and not before_hoot(branch):
             findings.extend(check_hoot(rel, src))
 
     if not findings:
