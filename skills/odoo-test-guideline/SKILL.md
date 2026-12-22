@@ -54,6 +54,10 @@ Before writing a tour, split the bug into a server half (Python) and a client ha
 not a reason on its own. A HOOT test or tour that already walks the flow is extended,
 not copied.
 
+A new Python test goes into an existing class on the same base: a new class pays the
+base's `setUpClass` again (2 to 5 s for the accounting commons). Build its records in
+`setUpClass`, not `setUp`, and inherit the lightest common that has what it reads.
+
 ## Answer
 
 The decision (skip, extend which test, or add where), the bug the test catches
