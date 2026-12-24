@@ -25,10 +25,8 @@ python3 -I <skill>/scripts/check_changed_tests.py --repo <repo> [--base origin/<
 
 Without `--base` it checks the uncommitted diff. It reports:
 
-1. **Untagged HOOT test (saas-17.2+):** an untagged test runs in desktop and in mobile.
-   Tag it `desktop`, `mobile` or `headless` (`test.tags`, `describe.current.tags`, or
-   the enclosing `describe.tags` block); untagged only when the code branches on
-   `isSmall` or touch and both sides matter.
+1. **Untagged HOOT test (saas-17.2+):** it runs twice (which tag: `odoo-test-guideline`).
+   Set it with `test.tags`, `describe.current.tags` or the enclosing `describe.tags` block.
 2. **No assertion:** a Python `test_*` that asserts nothing protects nothing; never
    cite it as coverage.
 3. **Unconditional skip:** `skipTest` or `@unittest.skip` left in.
@@ -60,10 +58,8 @@ modules that build on the ones asked about. It lists, with an estimated saving:
 records built in `setUp` (so before each test), small classes on a base another class
 of the module already pays, classes whose tests all skip, classes that read a few
 records of a heavy base, base records no test reads, the slowest tests (companies or
-users created in them), and tests that make no query. `--draft` prints the write-up
-skeleton (summary, target, why it is slow, changes by kind, how to check); read the
-code behind each lead, drop the false ones, and replace each `<title>` and stub with
-the change to make and what to check, in plain sentences.
+users created in them), and tests that make no query. Read the
+code behind each lead and drop the false ones before you report any.
 
 Two tests are redundant only if they set up and act the same way, one asserts a
 subset of the other, and no code branch is reached by only one of them. A test whose

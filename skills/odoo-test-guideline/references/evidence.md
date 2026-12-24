@@ -9,7 +9,6 @@ December 2026. Nothing was run or timed for it: speed figures are quoted from co
 | Suite shape | about 38,200 Python tests, 23,400 product HOOT tests, 1,800 tours | counted |
 | Extend an existing file | 838 of 877 Python fixes with one test file edited an existing one (95.6%); 622 of them added exactly one method, 126 added none | counted |
 | Test in the module that owns the code | 733 of 847 fixes (86.5%); the rest mostly downstream modules and `test_mail` | counted |
-| The search steps find the file | 21 of 29 trials, but the answer was known in 24; 4 of 5 blind. Expect misses on access and mixins | read |
 | Skipping is sometimes right | of 100 random fixes 50 had no test: 29 reasonable, 21 questionable | read |
 | A small diff is no reason to skip | five of those 21 were one to four lines | read |
 | Same behaviour breaks again | payroll field groups fixed five times (`l10n_ch_hr_payroll`), sale commission report ids three times, before a test | read |

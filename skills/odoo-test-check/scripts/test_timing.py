@@ -14,9 +14,8 @@ verdicts:
 - the slowest single tests, and companies or users created inside tests;
 - tests that make no query (BaseCase candidates).
 
-    test_timing.py --cmd project,sale_project --db timing-project   # prints the run
+    test_timing.py --cmd project,sale_project --db timing-project-TestAI   # prints the run
     test_timing.py --log run.log --repo ~/Workspace/odoo ~/Workspace/enterprise
-    test_timing.py --log run.log --repo ... --draft > findings.md     # write-up skeleton
 
 The savings are estimates: a merged class saves about its setUpClass, a setUp moved to
 setUpClass saves about (tests - 1) x the fastest test.
@@ -209,16 +208,9 @@ def creates_in_loop(func):
     return False
 
 
-def analyse(rows, skips, src):
-    """Group the leads; every lead is (saving, title, lines)."""
-    leads = collections.defaultdict(list)
-    info = {}
-    for r in rows:
-        found = src.klass(r["key"]) if src else None
-        if found:
-            info[r["key"]] = (found, src.chain(*found))
-
-    # data built before every test
+def setup_leads(rows, info, src):
+    """Data built before every test."""
+    leads = []
     for r in rows:
         if r["key"] not in info or r["tests"] < 2:
             continue
@@ -228,13 +220,17 @@ def analyse(rows, skips, src):
                 fastest = min(t for t, _ in r["methods"].values())
                 saving = fastest * (r["tests"] - 1)
                 if saving >= 0.3:
-                    leads["setup"].append((saving, short(r["key"]), [
+                    leads.append((saving, short(r["key"]), [
                         f"setUp at {src.rel(path)}:{func.lineno} ({node.name}) builds records before each of "
                         f"{r['tests']} tests ({r['test_time']:.1f}s; the fastest test, {fastest:.2f}s, is about the setUp alone).",
                         "Move what the tests only read to setUpClass; keep in setUp only what a test changes and needs fresh."]))
                 break
+    return leads
 
-    # classes on a base another class of the module already pays
+
+def merge_leads(rows, info):
+    """Classes on a base another class of the module already pays."""
+    leads = []
     # a host must have at least the class's direct bases (a TransactionCase test can
     # move into an HttpCase class, not the other way round)
     by_base = collections.defaultdict(list)
@@ -253,7 +249,7 @@ def analyse(rows, skips, src):
             hosts = [h for h in rs if h is not r and (h["tests"], r["key"]) > (r["tests"], h["key"]) and direct[h["key"]] >= direct[r["key"]]]
             if hosts and r["tests"] <= 3 and r["setup"] >= 0.3:
                 h = max(hosts, key=lambda h: h["tests"])
-                leads["merge"].append((r["setup"], short(r["key"]), [
+                leads.append((r["setup"], short(r["key"]), [
                     f"{r['tests']} test(s), {r['test_time']:.2f}s, after {r['setup']:.2f}s of setUpClass on {base}, "
                     f"which {short(h['key'])} ({h['tests']} tests) already pays.",
                     "Move the tests and the records they add into that class; check attribute names that clash."]))
@@ -265,7 +261,7 @@ def analyse(rows, skips, src):
             small = r is not host and r["tests"] <= 3
             same = body in seen and direct[seen[body]["key"]] == direct[r["key"]]
             if body and same and r["setup"] >= 0.3 and not small:
-                leads["merge"].append((r["setup"], short(r["key"]), [
+                leads.append((r["setup"], short(r["key"]), [
                     f"{r['tests']} test(s) with the same setUpClass as {short(seen[body]['key'])} "
                     f"({seen[body]['tests']} tests), on the same base: {r['setup']:.2f}s paid twice for the same records.",
                     "Move the tests into that class."]))
@@ -278,25 +274,33 @@ def analyse(rows, skips, src):
         parent = len(chain) > 1 and run.get(chain[1][1].name)
         if (parent and parent is not r and parent["module"] == r["module"] and r["setup"] >= 1.0
                 and install_phase(chain[0][1]) == install_phase(chain[1][1])):
-            leads["merge"].append((min(r["setup"], parent["setup"]), short(r["key"]), [
+            leads.append((min(r["setup"], parent["setup"]), short(r["key"]), [
                 f"{r['tests']} test(s) on {short(parent['key'])}, a test class of its own ({parent['tests']} tests): "
                 f"its {r['setup']:.2f}s of setUpClass runs that class's setUpClass again.",
                 "Move the tests into that class, or base both on the common they share."]))
+    return leads
 
-    # every test skipped
+
+def skipped_leads(rows, skips):
+    """Classes and tests that always skip."""
+    leads = []
     for r in rows:
         if r["tests"] and r["skipped"] >= r["tests"]:
             reason = next(iter(skips[r["key"]].values()))
-            leads["skipped"].append((r["setup"], short(r["key"]), [
+            leads.append((r["setup"], short(r["key"]), [
                 f"All {r['tests']} test(s) skip after {r['setup']:.2f}s of setup: \"{reason}\".",
                 "Delete the class, or tag it where it can run; name the test that covers the same flow."]))
     for r in rows:
         if 0 < r["skipped"] < r["tests"]:
             for meth, reason in skips[r["key"]].items():
-                leads["skipped"].append((r["methods"].get(meth, (0, 0))[0], f"{short(r['key'])}.{meth}",
+                leads.append((r["methods"].get(meth, (0, 0))[0], f"{short(r['key'])}.{meth}",
                                          [f"Skipped: \"{reason}\"."]))
+    return leads
 
-    # heavy base, few records read; the base's cost is the cheapest setup of a class on it
+
+def heavy_leads(rows, info):
+    """Heavy base, few records read; the base's cost is the cheapest setup of a class on it."""
+    leads = []
     base_cost = {}
     for r in rows:
         if r["key"] in info and len(info[r["key"]][1]) > 1:
@@ -323,33 +327,40 @@ def analyse(rows, skips, src):
             own = assigned(func, "cls")
         used = (read_attrs(node) & offered) - own
         if len(used) <= max(3, len(offered) // 6):
-            leads["heavy"].append((cost * 0.6, short(r["key"]), [
+            leads.append((cost * 0.6, short(r["key"]), [
                 f"{chain[1][1].name} costs about {cost:.2f}s of setup (the cheapest class on it in this run); "
                 f"this class ({r['setup']:.2f}s, {r['tests']} test(s)) "
                 f"reads {len(used)} of the {len(offered)} records the base builds: {', '.join(sorted(used)) or 'none'}.",
                 "Base it on a lighter common, or create those records itself; check the subclasses first."]))
+    return leads
 
-    # records a shared base builds that no test reads
-    if src:
-        bases = collections.Counter()
-        where = {}
-        for key, (_found, chain) in info.items():
-            for p, n in chain[1:]:
-                bases[(p, n.name)] += 1
-                where[(p, n.name)] = n
-        candidates = {}
-        for (p, name), count in bases.items():
-            func = method(where[(p, name)], "setUpClass")
-            if count >= 3 and func:
-                candidates[(p, name)] = {a for a in assigned(func, "cls") if not a.startswith("_")} - NOT_RECORDS
-        dead = unused_attrs(src, set().union(*candidates.values()) if candidates else set())
-        for (p, name), attrs in candidates.items():
-            count = bases[(p, name)]
-            for attr in sorted(attrs & dead):
-                leads["unused"].append((0.0, f"{src.rel(p)} {name}.{attr}", [
-                    f"Built in setUpClass for the {count} classes on this base in the run; no test file reads .{attr}."]))
 
-    # slow single tests and costly creations inside tests
+def unused_leads(info, src):
+    """Records a shared base builds that no test reads."""
+    leads = []
+    bases = collections.Counter()
+    where = {}
+    for key, (_found, chain) in info.items():
+        for p, n in chain[1:]:
+            bases[(p, n.name)] += 1
+            where[(p, n.name)] = n
+    candidates = {}
+    for (p, name), count in bases.items():
+        func = method(where[(p, name)], "setUpClass")
+        if count >= 3 and func:
+            candidates[(p, name)] = {a for a in assigned(func, "cls") if not a.startswith("_")} - NOT_RECORDS
+    dead = unused_attrs(src, set().union(*candidates.values()) if candidates else set())
+    for (p, name), attrs in candidates.items():
+        count = bases[(p, name)]
+        for attr in sorted(attrs & dead):
+            leads.append((0.0, f"{src.rel(p)} {name}.{attr}", [
+                f"Built in setUpClass for the {count} classes on this base in the run; no test file reads .{attr}."]))
+    return leads
+
+
+def slow_leads(rows, info, src):
+    """Slow single tests, with what they create."""
+    leads = []
     # HOOT suites run JS tests: their time is the JS tests', not Python data
     tests = [(t, q, r["key"], m) for r in rows for m, (t, q) in r["methods"].items()
              if not r["key"].endswith(("WebSuite", "MobileWebSuite"))]
@@ -378,22 +389,51 @@ def analyse(rows, skips, src):
                 if "start_tour(" in body:
                     lines.append("A tour: check that Python or HOOT cannot fail on the same bug (odoo-test-guideline).")
                 lines[0] = f"{src.rel(info[key][0][0])}:{func.lineno} " + lines[0]
-        leads["slow"].append((t * 0.5, f"{short(key)}.{meth}", lines))
-    if src:
-        for key, ((path, node), _chain) in info.items():
-            hits = [f for f in node.body if isinstance(f, ast.FunctionDef) and f.name.startswith("test")
-                    and "res.company'].create(" in ast.unparse(f)]
-            if len(hits) >= 2:
-                leads["company"].append((0.35 * len(hits), short(key), [
-                    f"{len(hits)} tests create a company ({', '.join(f'{h.name}:{h.lineno}' for h in hits)}), about 0.35s each.",
-                    "Create one in setUpClass with add_company('base.test_company_template', {...})."]))
+        leads.append((t * 0.5, f"{short(key)}.{meth}", lines))
+    return leads
 
+
+def company_leads(info):
+    """Classes that create a company in several tests."""
+    leads = []
+    for key, ((path, node), _chain) in info.items():
+        hits = [f for f in node.body if isinstance(f, ast.FunctionDef) and f.name.startswith("test")
+                and "res.company'].create(" in ast.unparse(f)]
+        if len(hits) >= 2:
+            leads.append((0.35 * len(hits), short(key), [
+                f"{len(hits)} tests create a company ({', '.join(f'{h.name}:{h.lineno}' for h in hits)}), about 0.35s each.",
+                "Create one in setUpClass with add_company('base.test_company_template', {...})."]))
+    return leads
+
+
+def no_db_leads(rows):
+    """Tests that make no query."""
+    leads = []
     for r in rows:
         if r["no_query"] and r["tests"] >= 3:
-            leads["no_db"].append((r["setup"], short(r["key"]), [
+            leads.append((r["setup"], short(r["key"]), [
                 f"{r['tests']} tests make no query; setUpClass {r['setup']:.2f}s.",
                 "Subclass odoo.tests.common.BaseCase if setUpClass needs no database either."]))
     return leads
+
+
+def analyse(rows, skips, src):
+    """{kind: leads}, in the order they are reported; every lead is (saving, title, lines)."""
+    info = {}  # {class key: ((path, class), [it and its project-specific bases])}
+    for r in rows:
+        found = src.klass(r["key"]) if src else None
+        if found:
+            info[r["key"]] = (found, src.chain(*found))
+    return {
+        "setup": setup_leads(rows, info, src),
+        "merge": merge_leads(rows, info),
+        "skipped": skipped_leads(rows, skips),
+        "heavy": heavy_leads(rows, info),
+        "unused": unused_leads(info, src),
+        "company": company_leads(info),
+        "slow": slow_leads(rows, info, src),
+        "no_db": no_db_leads(rows),
+    }
 
 
 def unused_attrs(src, attrs):
@@ -416,56 +456,15 @@ def unused_attrs(src, attrs):
 
 
 SECTIONS = [
-    ("setup", "Changes: data built before every test"),
-    ("merge", "Changes: classes to merge"),
-    ("skipped", "Changes: tests that always skip"),
-    ("heavy", "Changes: bases heavier than needed"),
-    ("unused", "Changes: records nobody reads"),
-    ("company", "Changes: companies, users and views"),
-    ("slow", "Changes: slow single tests"),
-    ("no_db", "Changes: tests without a database"),
+    ("setup", "data built before every test"),
+    ("merge", "classes to merge"),
+    ("skipped", "tests that always skip"),
+    ("heavy", "bases heavier than needed"),
+    ("unused", "records nobody reads"),
+    ("company", "companies, users and views"),
+    ("slow", "slow single tests"),
+    ("no_db", "tests without a database"),
 ]
-
-WHY = {
-    "setup": "Records built in setUp are rebuilt before every test. In setUpClass they are built once, "
-             "and each test still runs in its own savepoint, which is rolled back: tests do not see each "
-             "other's changes either way. Keep setUp only for what a test really needs fresh.",
-    "merge": "Every test class pays its base's setUpClass again. A class with one test pays all of that "
-             "for one test; adding the test to an existing class with the same base costs nothing.",
-    "heavy": "Inheriting a common only for a few of its records costs its whole setup. A class that "
-             "invoices nothing does not need an accounting base: the lighter common, or the records the "
-             "test uses, are enough.",
-    "company": "res.company.create() costs about 0.35 s and 700 queries (partner, sequences, default "
-               "records of every installed module). The add_company('base.test_company_template', {...}) "
-               "fixture is much cheaper, and creating users once instead of in every loop pass saves the "
-               "same kind of cost.",
-}
-
-CHECK = """## How to check the result
-
-Run the touched classes before and after, with --test-tags. The log line N post-tests in X s, Y queries gives the comparison. Put the before and after numbers in the commit message.
-Read the log for WARNING lines, not only failures: runbot reports a test that logs a warning as failed.
-A moved test must keep its assertions. A deleted test must be covered by the test named here.
-Paths and line numbers are those of {ref}: on another branch, find the test by its name."""
-
-
-def draft(rows, leads, ref, target):
-    total = sum(s for items in leads.values() for s, *_ in items if s >= 0.3)
-    print(f"<One sentence: what these tests do that costs time.> Fixing these saves about {total:.0f} s per build.\n")
-    print(f"Target: {target}.\n")
-    why = [WHY[k] for k, _ in SECTIONS if k in WHY and leads.get(k)]
-    if why:
-        print("## Why it is slow\n")
-        print("\n\n".join(why) + "\n")
-    for key, title in SECTIONS:
-        items = sorted(leads.get(key, []), key=lambda i: -i[0])
-        if not items:
-            continue
-        print(f"## {title}\n")
-        for saving, name, lines in items:
-            est = f" (≈{saving:.1f} s)" if saving >= 0.1 else ""
-            print(f"### <title>{est}\n{name}: " + " ".join(lines) + "\n")
-    print(CHECK.format(ref=ref))
 
 
 def report(rows, leads, top):
@@ -488,7 +487,7 @@ def report(rows, leads, top):
     for key, title in SECTIONS:
         items = sorted(leads.get(key, []), key=lambda i: -i[0])
         if items:
-            print(f"\n## {title.removeprefix('Changes: ').capitalize()}: {len(items)}")
+            print(f"\n## {title.capitalize()}: {len(items)}")
             for saving, name, lines in items:
                 print(f"- ≈{saving:.1f}s | {name} | " + " ".join(lines))
 
@@ -507,9 +506,6 @@ def main():
     p.add_argument("--log", nargs="*", default=[], help="logs of runs made with --log-handler odoo.tests.stats:DEBUG")
     p.add_argument("--repo", nargs="*", default=[], help="checkouts holding the test sources (odoo, enterprise)")
     p.add_argument("--top", type=int, default=15)
-    p.add_argument("--draft", action="store_true", help="print a write-up skeleton instead of the lead list")
-    p.add_argument("--target", default="master")
-    p.add_argument("--ref", default="the checkout the run used")
     p.add_argument("--cmd", metavar="MODULES", help="print the odoo-bin command for these comma-separated modules")
     p.add_argument("--db", default="test-timing-TestAI")
     p.add_argument("--addons", default="addons,../enterprise")
@@ -530,10 +526,7 @@ def main():
         sys.exit("no per-class stats in the log: run with --log-handler odoo.tests.stats:DEBUG")
     rows = summary(classes, skips)
     leads = analyse(rows, skips, Sources(args.repo) if args.repo else None)
-    if args.draft:
-        draft(rows, leads, args.ref, args.target)
-    else:
-        report(rows, leads, args.top)
+    report(rows, leads, args.top)
 
 
 if __name__ == "__main__":
