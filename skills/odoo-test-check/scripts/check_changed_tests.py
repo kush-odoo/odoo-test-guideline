@@ -11,24 +11,20 @@ import argparse
 import ast
 import pathlib
 import re
-import subprocess
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # python3 -I leaves the script's folder out
-from _hoot import ASSERT_RX, untagged_tests  # noqa: E402
+from _hoot import untagged_tests  # noqa: E402
+from _pycheck import class_tags, git, has_assertion, is_small_note, is_unconditional_skip, strip_docstring  # noqa: E402
 
 TEST_FILE_RX = re.compile(r"(?:^|/)(?:tests/.+\.py|static/tests/.+\.js)$")
 TOUR_FILE_RX = re.compile(r"(?:^|/)static/tests/tours/.+\.js$")
 HTTP_USE_RX = re.compile(r"\b(?:url_open|make_jsonrpc_request|start_\w*tour|browser_js|authenticate|opener)\b")
 
 
-def git(repo, *args):
-    return subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True, check=False)
-
-
 def changed_files(repo, base):
     if base:
-        res = git(repo, "diff", "--name-status", f"{base}...HEAD")
+        res = git(repo, "diff", "--name-status", f"{base}...HEAD", text=True)
         if res.returncode:
             sys.exit(res.stderr.strip() or f"git diff failed in {repo}")
         out = []
@@ -40,7 +36,7 @@ def changed_files(repo, base):
         return out
 
     # Unstaged + staged + untracked
-    res = git(repo, "status", "--porcelain", "-uall")
+    res = git(repo, "status", "--porcelain", "-uall", text=True)
     if res.returncode:
         sys.exit(res.stderr.strip() or f"git status failed in {repo}")
     out = []
@@ -95,7 +91,8 @@ def check_python(path, source, branch):
             findings.append(
                 f"{path}:{node.lineno} {node.name}: inherits HttpCase without url_open/make_jsonrpc_request/tour"
             )
-        if post_install_default(branch) and any(re.search(r"[\"']at_install[\"']", ast.unparse(d)) for d in node.decorator_list):
+        tags = class_tags(node)
+        if post_install_default(branch) and "at_install" in tags and "post_install" not in tags:
             findings.append(
                 f"{path}:{node.lineno} {node.name}: note: explicit at_install where post_install is the default (master, saas-19.1+);"
                 " keep it only if the test needs install-time state"
@@ -104,16 +101,13 @@ def check_python(path, source, branch):
         for item in node.body:
             if not (isinstance(item, ast.FunctionDef) and item.name.startswith("test")):
                 continue
-            body = item.body
-            if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
-                body = body[1:]
+            body = strip_docstring(item.body)
             decorators = [ast.unparse(d) for d in item.decorator_list]
-            first = ast.unparse(body[0]) if body else ""
-            if first.startswith("self.skipTest(") or any(re.match(r"(unittest\.)?skip\(", d) for d in decorators):
+            if is_unconditional_skip(body, decorators):
                 findings.append(f"{path}:{item.lineno} {node.name}.{item.name}: unconditional skip")
                 continue
             seg = ast.get_source_segment(source, item) or ""
-            if not ASSERT_RX.search(seg.split("\n", 1)[-1]):
+            if not has_assertion(seg):
                 findings.append(
                     f"{path}:{item.lineno} {node.name}.{item.name}: no visible assertion (verify or document no-crash intent)"
                 )
@@ -124,7 +118,7 @@ def check_hoot(path, source):
     bare, _total = untagged_tests(source)
     if not bare:
         return []
-    note = " (reads isSmall: check before tagging)" if "isSmall" in source else ""
+    note = is_small_note(source)
     sample = ", ".join(f":{ln} {nm!r}" for ln, nm in bare[:3])
     more = f" (+{len(bare) - 3} more)" if len(bare) > 3 else ""
     return [f"{path}: {len(bare)} HOOT test(s) missing desktop/mobile/headless tag{note}: {sample}{more}"]
@@ -139,7 +133,7 @@ def main():
     args = parser.parse_args()
 
     repo_path = pathlib.Path(args.repo).expanduser().resolve()
-    branch = git(str(repo_path), "branch", "--show-current").stdout.strip()
+    branch = git(str(repo_path), "branch", "--show-current", text=True).stdout.strip()
 
     if args.files:
         targets = [

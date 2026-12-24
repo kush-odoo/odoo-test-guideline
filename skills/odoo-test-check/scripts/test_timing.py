@@ -25,9 +25,11 @@ import ast
 import collections
 import functools
 import re
-import subprocess
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # python3 -I leaves the script's folder out
+from _pycheck import class_tags, git  # noqa: E402
 
 STAT = re.compile(r"^\s+(?P<key>[\w.]+): (?P<time>[\d.]+)s (?P<queries>\d+) queries\s*$")
 SKIP = re.compile(r"odoo\.addons\.(?P<module>\w+)\.tests\.(?P<file>[\w.]+): skipped (?P<cls>\w+)\.(?P<method>\w+) : (?P<reason>.*)$")
@@ -85,8 +87,7 @@ class Sources:
         """{class name: [files defining it]} over every tests/ folder, from one grep per repo."""
         index = collections.defaultdict(list)
         for repo in self.repos:
-            out = subprocess.run(["git", "-C", str(repo), "grep", "-E", r"^class \w+", "--", "*/tests/*.py", "*/tests/**/*.py"],
-                                 capture_output=True, text=True).stdout.splitlines()
+            out = git(repo, "grep", "-E", r"^class \w+", "--", "*/tests/*.py", "*/tests/**/*.py", text=True).stdout.splitlines()
             for line in out:
                 path, _, rest = line.partition(":")
                 m = re.match(r"class (\w+)", rest)
@@ -138,10 +139,7 @@ def method(node, name):
 
 def install_phase(node):
     """at_install or post_install, from the class's own @tagged (untagged counts as post_install)."""
-    tags = set()
-    for d in node.decorator_list:
-        if isinstance(d, ast.Call) and ast.unparse(d.func).endswith("tagged"):
-            tags |= {a.value for a in d.args if isinstance(a, ast.Constant)}
+    tags = class_tags(node)
     at = "-post_install" in tags or ("at_install" in tags and "post_install" not in tags)
     return "at_install" if at else "post_install"
 
@@ -443,8 +441,7 @@ def unused_attrs(src, attrs):
     pattern = r"\.(" + "|".join(sorted(attrs)) + r")\b"
     read = set()
     for repo in src.repos:
-        out = subprocess.run(["git", "-C", str(repo), "grep", "-h", "-E", pattern, "--", "*/tests/*.py", "*/tests/**/*.py"],
-                             capture_output=True, text=True).stdout.splitlines()
+        out = git(repo, "grep", "-h", "-E", pattern, "--", "*/tests/*.py", "*/tests/**/*.py", text=True).stdout.splitlines()
         for line in out:
             # cls.a = ..., or cls.a, cls.b = ...: the names on the left are written, not read
             left = re.match(r"\s*(cls\.\w+(?:\s*,\s*cls\.\w+)*)\s*=(?!=)", line)

@@ -20,11 +20,11 @@ import collections
 import os
 import pathlib
 import re
-import subprocess
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # python3 -I leaves the script's folder out
-from _hoot import ASSERT_RX, hoot_tests, untagged_tests  # noqa: E402
+from _hoot import hoot_tests, untagged_tests  # noqa: E402
+from _pycheck import git, has_assertion, is_small_note, is_unconditional_skip, strip_docstring  # noqa: E402
 
 TEST_PATH_RX = re.compile(r"(?:^|/)([^/]+)/(?:tests/.+\.py|static/tests/.+\.js)$")
 
@@ -40,10 +40,6 @@ def checkouts():
     if not found:
         sys.exit("No checkout found: set ODOO_ENTERPRISE and ODOO_SRC.")
     return found
-
-
-def git(repo, *args, stdin=None):
-    return subprocess.run(["git", "-C", repo, *args], input=stdin, capture_output=True, check=False)
 
 
 def read_tests(modules, ref, terms):
@@ -133,13 +129,6 @@ def rank(modules, ref, terms, limit):
         print(f"No test mentions: {', '.join(missing)}. Try a sibling method, the field or the model.")
 
 
-def statements(node):
-    body = node.body
-    if isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
-        body = body[1:]
-    return body
-
-
 def audit(modules, ref):
     bodies = collections.defaultdict(list)
     skipped, silent, untagged = [], [], []
@@ -147,20 +136,19 @@ def audit(modules, ref):
         if path.endswith(".py"):
             for cls, _bases, node, text in python_tests(path, source):
                 where = f"{path}:{node.lineno} {cls}.{node.name}"
-                body = statements(node)
+                body = strip_docstring(node.body)
                 decorators = [ast.unparse(decorator) for decorator in node.decorator_list]
                 if body:
                     key = "\n".join(decorators + [ast.dump(statement) for statement in body])
                     bodies[key].append(where)
-                first = ast.unparse(body[0]) if body else ""
-                if first.startswith("self.skipTest(") or any(re.match(r"(unittest\.)?skip\(", d) for d in decorators):
+                if is_unconditional_skip(body, decorators):
                     skipped.append(where)
-                elif not ASSERT_RX.search(text.split("\n", 1)[-1]):
+                elif not has_assertion(text):
                     silent.append(where)
         elif path.endswith(".test.js"):
             bare, total = untagged_tests(source)
             if bare:
-                note = "  (reads isSmall: check before tagging)" if "isSmall" in source else ""
+                note = is_small_note(source)
                 untagged.append(f"{path}: {len(bare)} of {total}{note}")
     sections = (
         ("Identical bodies (the class setup may still differ: read it)",
